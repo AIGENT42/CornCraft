@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Reflection;
 using UnityEngine;
 
 namespace CraftSharp.Rendering
@@ -10,7 +11,9 @@ namespace CraftSharp.Rendering
         [SerializeField] private Light sunLight;
         [SerializeField] private AnimationCurve lightIntensity;
         [SerializeField] private AnimationCurve fogBlendFactor;
-        [SerializeField] private AtmosphericHeightFog.HeightFogGlobal heightFog;
+        [SerializeField] private Behaviour heightFog;
+
+        private PropertyInfo heightFogTimeOfDayProperty;
 
         [SerializeField] private long startTime;
         [SerializeField] private bool updateEnvLighting = false;
@@ -112,7 +115,8 @@ namespace CraftSharp.Rendering
 
             if (heightFog)
             {
-                heightFog.timeOfDay = fogBlendFactor.Evaluate(normalizedTOD);
+                heightFogTimeOfDayProperty ??= heightFog.GetType().GetProperty("timeOfDay");
+                heightFogTimeOfDayProperty?.SetValue(heightFog, fogBlendFactor.Evaluate(normalizedTOD));
             }
 
             if (updateEnvLighting && Mathf.Abs(Mathf.DeltaAngle(normalizedTOD * 360F, lastUpdateEnvLightingTODAngle)) > 12F) // Time for an update!
@@ -146,7 +150,10 @@ namespace CraftSharp.Rendering
 
         public override void SetFogEnabled(bool enable)
         {
-            heightFog.enabled = enable;
+            if (heightFog)
+            {
+                heightFog.enabled = enable;
+            }
         }
     }
 }
